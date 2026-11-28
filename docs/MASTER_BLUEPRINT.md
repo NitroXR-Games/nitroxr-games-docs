@@ -97,3 +97,12 @@ while the Worker was down. It now probes `GET /health` through
 2xx is not treated as healthy — the Worker must answer `{ ok: true }` — and the
 static markup ships in the CHECKING state, because "not checked yet" and
 "verified alive" are different facts.
+
+**Only a completed run is ranked.** The board sorts ascending on elapsed time,
+so a run that ended in eight seconds because a sentinel caught the player
+three times would otherwise sit at the top of it. The game has a lose
+condition — three lives per run, a catch costs one — and a defeated run is
+never submitted and never ghosted. Every submission goes through one object
+(`EndRun`) so the rule has a single place to live; the game asserts it has
+exactly one submission call site, because a second one is how the rule gets
+broken later.
