@@ -79,7 +79,7 @@ The engine is built in three phases:
 | 6 | Ghosting | Done |
 | 7 | UGC persistence | Done — `/layouts` in KV, cloud-first with a local cache |
 | 8 | Culling / optimization | Not started |
-| 9 | DevTools | Partial |
+| 9 | DevTools | Partial — in-game HUD toggle (`H`) and a live runtime health pill ship; the rest of the tooling does not |
 | 10 | SDK release | Partial — published to npm, docs lag the API |
 
 **Lap 4 is the only open blocker in phases 1-2.** A code review found and fixed
@@ -89,3 +89,11 @@ a hardware pass. Until a headset is driven, Lap 4 stays unverified.
 **Layouts are unauthenticated.** Every Worker write path — ghosts, assets,
 layouts — is open. That is acceptable while layouts are self-authored, and
 becomes a griefing vector the moment layouts are shared between players.
+
+**The status pill must probe, not assert.** The game header used to carry a
+hardcoded `LIVE RUNTIME` label that never queried anything, so it said LIVE
+while the Worker was down. It now probes `GET /health` through
+`NitroXR.Cloud.checkHealth()` and renders CHECKING / LIVE / OFFLINE. A bare
+2xx is not treated as healthy — the Worker must answer `{ ok: true }` — and the
+static markup ships in the CHECKING state, because "not checked yet" and
+"verified alive" are different facts.
