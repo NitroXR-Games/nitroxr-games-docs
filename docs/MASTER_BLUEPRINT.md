@@ -79,7 +79,7 @@ The engine is built in three phases:
 | 6 | Ghosting | Done |
 | 7 | UGC persistence | Done — `/layouts` in KV, cloud-first with a local cache |
 | 8 | Culling / optimization | Measured, asset normals fixed, wall GLB replaced with a low-poly textured box (28,605→12 tris). Remaining scene cost is avatar/goal/player models. |
-| 9 | DevTools | Partial — in-game HUD toggle (`H`) and a live runtime health pill ship; the rest of the tooling does not |
+| 9 | DevTools | Partial — HUD toggle (`H`), runtime health pill, and a perf overlay (`P`, `renderer.info`: draw calls/triangles/geoms/textures/fps) ship; the rest of the tooling does not |
 | 10 | SDK release | Partial — published to npm, docs lag the API |
 
 **Lap 4 is the only open blocker in phases 1-2.** A code review found and fixed
