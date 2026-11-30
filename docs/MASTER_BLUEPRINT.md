@@ -78,7 +78,7 @@ The engine is built in three phases:
 | 5 | Cloud API | Done |
 | 6 | Ghosting | Done |
 | 7 | UGC persistence | Done — `/layouts` in KV, cloud-first with a local cache |
-| 8 | Culling / optimization | Measured; asset normals fixed. Triangle budget needs a lighter wall asset |
+| 8 | Culling / optimization | Measured, asset normals fixed, wall GLB replaced with a low-poly textured box (28,605→12 tris). Remaining scene cost is avatar/goal/player models. |
 | 9 | DevTools | Partial — in-game HUD toggle (`H`) and a live runtime health pill ship; the rest of the tooling does not |
 | 10 | SDK release | Partial — published to npm, docs lag the API |
 
@@ -106,13 +106,7 @@ attribute reads as `(0,0,0)`, so `normalize(vNormal)` is `0/0` and every
 surface shaded from an undefined normal. Runtime `0.3.4` computes normals at
 load, only where the attribute is missing.
 
-**Load-time decimation of the wall was rejected.** Offline renders (software
-rasteriser) and error-bounded simplification both smear the chunky-concrete
-silhouette; the mesh is irregular (17,768 unique U / 17,788 unique V), so it
-cannot be resampled onto a coarser grid either. The real fix is a purpose-built
-lighter wall asset. The Worker's `POST /assets` stores registry metadata only —
-binaries go to R2 out of band — so that work needs the art/upload path, not a
-client change.
+**Load-time decimation of the wall was rejected; a low-poly replacement shipped instead.** Offline renders and error-bounded simplification both smeared the chunky-concrete silhouette; the mesh is irregular (17,768 unique U / 17,788 unique V), so it cannot be resampled onto a coarser grid. The live `maze_wall_concrete.glb` was replaced with a simple textured box (24 verts / 12 tris) carrying the original concrete texture, uploaded to R2; the original is preserved as `maze_wall_concrete_original.glb`. The triangle budget dropped from 2.8M–4.6M to ~63k–64k per frame (the scene is now dominated by avatar/goal, not walls). Binaries go to R2 out of band; `POST /assets` stores metadata only.
 
 **The status pill must probe, not assert.** The game header used to carry a
 hardcoded `LIVE RUNTIME` label that never queried anything, so it said LIVE
