@@ -78,7 +78,7 @@ The engine is built in three phases:
 | 5 | Cloud API | Done |
 | 6 | Ghosting | Done |
 | 7 | UGC persistence | Done — `/layouts` in KV, cloud-first with a local cache |
-| 8 | Culling / optimization | Not started |
+| 8 | Culling / optimization | Measured; asset normals fixed. Triangle budget needs a lighter wall asset |
 | 9 | DevTools | Partial — in-game HUD toggle (`H`) and a live runtime health pill ship; the rest of the tooling does not |
 | 10 | SDK release | Partial — published to npm, docs lag the API |
 
@@ -89,6 +89,30 @@ a hardware pass. Until a headset is driven, Lap 4 stays unverified.
 **Layouts are unauthenticated.** Every Worker write path — ghosts, assets,
 layouts — is open. That is acceptable while layouts are self-authored, and
 becomes a griefing vector the moment layouts are shared between players.
+
+**Lap 8 measured before it changed anything.** The maze draws 97–162 meshes
+per frame and 2.8M–4.6M triangles: one 28,605-triangle wall model instanced
+95–159 times, from a 1.9 MB GLB. Per-frame game logic is under 0.01 ms, so the
+cost is triangles, not JavaScript. Three.js culls per mesh, and where the
+camera sits changes the picture completely: first-person (the XR pose) sees
+4 walls / ~114k triangles, while chase sees 87–92 % and top-down/orbit see
+100 %. **The triangle problem is a desktop-camera problem, not an XR problem.**
+The measurement lives in `maze/tools/perf/` so it can be re-run.
+
+**Every registry model shipped without normals.** The wall, floor, goal,
+avatar and ghost GLBs carry `POSITION` + `TEXCOORD_0` and no `NORMAL`. three.js
+declares `attribute vec3 normal` for `MeshStandardMaterial`, and an unbound
+attribute reads as `(0,0,0)`, so `normalize(vNormal)` is `0/0` and every
+surface shaded from an undefined normal. Runtime `0.3.4` computes normals at
+load, only where the attribute is missing.
+
+**Load-time decimation of the wall was rejected.** Offline renders (software
+rasteriser) and error-bounded simplification both smear the chunky-concrete
+silhouette; the mesh is irregular (17,768 unique U / 17,788 unique V), so it
+cannot be resampled onto a coarser grid either. The real fix is a purpose-built
+lighter wall asset. The Worker's `POST /assets` stores registry metadata only —
+binaries go to R2 out of band — so that work needs the art/upload path, not a
+client change.
 
 **The status pill must probe, not assert.** The game header used to carry a
 hardcoded `LIVE RUNTIME` label that never queried anything, so it said LIVE
